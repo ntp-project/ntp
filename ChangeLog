@@ -1,4 +1,6 @@
 ---
+* [Bug 3972] ntpq -c ifstats "Warning: incomplete row with 0 (of 12) fields"
+             reported spuriously if interface 0 is gone. <hart@ntp.org>
 * [Bug 3971] ntpd step back rate-limits and KoDs all sources for step
              duration. Found by kinsey.moore@oarcorp.com <hart@ntp.org>
 * [Bug 3967] ntpd 4.2.8p18 "Address already in use" error with shared IP on
