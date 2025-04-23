@@ -33,9 +33,13 @@
 * [Bug 3924] Windows ntpd gives up on DNS too quickly at OS startup.
              Increase max. DNS retry interval from 32 to 1024 seconds.
              <hart@ntp.org>
+* [Bug 3908] No reliable warning on failed hash verification on automatic
+             leapfile reload.  Reported by PoolMUC.  <hart@ntp.org>
 * [Bug 3877] 4.2.8p16 client rejects server response with zero ppoll.
              <hart@ntp.org>
 * [Bug 3779] plot_summary ignores --plot-term option. <metaed@gmail.com>
+* IETF and NIST no longer publish leap seconds file, use IANA's in update-leap
+  script.  <hart@ntp.org>
 * Makefile.am: Another tweak to check-local.  <stenn@ntp.org>
 * cleanup github-specific files.  <stenn@ntp.org>
 * Add COPYRIGHT.md and LICENSE.md.  <stenn@ntp.org>
