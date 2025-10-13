@@ -16,7 +16,9 @@
      enumerates it, it will work.  This deals with both deprecation
      and policy-based exclusion, such as FIPS-hardened OpenSSL.
   2. Include digests which produce more than 160 bits. <hart@ntp.org>
-* Add beefier digests algorithms to tests/libntp/digests.c, and rearrange
+* Reduce startup time by deferring "help keytype" tests until it's used.
+  <hart@ntp.org>
+* Add beefier digest algorithms to tests/libntp/digests.c, and rearrange
   to pass if at least 1/3 of tested digests work.  Previously every
   digest attempted had to work for "make check" success. <hart@ntp.org>
 * Report clk_jitter (variability in offsets) in nanoseconds for mode 6 
