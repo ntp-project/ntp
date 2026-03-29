@@ -237,14 +237,14 @@ static	void	prepare_help_keytype(struct xcmd *xcp_keytype);
 static	char   *list_digest_names(void);
 static	void	on_ctrlc	(void);
 static	int	my_easprintf	(char**, const char *, ...) NTP_PRINTF(2, 3);
-#ifdef OPENSSL
+# ifdef OPENSSL
 static	char   *insert_cmac	(char *list);
-# ifdef HAVE_EVP_MD_DO_ALL_SORTED
+#  ifdef HAVE_EVP_MD_DO_ALL_SORTED
 static	void	list_md_fn	(const EVP_MD *m, const char *from,
 				 const char *to, void *arg);
 static	bool	digest_alg_works(const EVP_MD *m, const char *name);
-# endif /* HAVE_EVP_MD_DO_ALL_SORTED */
-#endif /* OPENSSL */
+#  endif /* HAVE_EVP_MD_DO_ALL_SORTED */
+# endif /* OPENSSL */
 #endif /* !defined(BUILD_AS_LIB) */
 
 
@@ -3900,31 +3900,16 @@ ntpq_custom_opt_handler(
 		break;
 	}
 }
-/*
- * Obtain list of digest names
- */
-
-#ifdef OPENSSL
-# ifdef HAVE_EVP_MD_DO_ALL_SORTED
-#  define K_PER_LINE	8
-#  define K_NL_PFX_STR	"\n    "
-#  define K_DELIM_STR	", "
-
-struct hstate {
-	char *list;
-	char const **seen;
-	int idx;
-};
 
 
-#  ifndef BUILD_AS_LIB
+#ifndef BUILD_AS_LIB
 /* Fixup keytype's help based on digests that work at runtime */
 static void
 prepare_help_keytype(
 	struct xcmd *	xcp_keytype
 )
 {
-#ifdef OPENSSL
+# ifdef OPENSSL
 	char *	list;
 	char *	msg;
 
@@ -3936,18 +3921,34 @@ prepare_help_keytype(
 		list);
 	free(list);
 	xcp_keytype->comment = msg;
-#else
+# else
 	xcp_keytype->desc[0] = "md5";
 	xcp_keytype->comment =
 		"set key type to use for authenticated requests (only md5 without OpenSSL)";
-#endif
+# endif
 }
+
+
+/*
+ * Obtain list of digest names
+ */
+# ifdef OPENSSL
+#  ifdef HAVE_EVP_MD_DO_ALL_SORTED
+#   define	K_PER_LINE	8
+#   define	K_NL_PFX_STR	"\n    "
+#   define	K_DELIM_STR	", "
+
+struct hstate {
+	char *		list;
+	char const **	seen;
+	int		idx;
+};
 
 
 static char *
 list_digest_names(void)
 {
-	char *	list = NULL;
+	char* list = NULL;
 
 #ifdef OPENSSL
 # ifdef HAVE_EVP_MD_DO_ALL_SORTED
@@ -4182,9 +4183,9 @@ insert_cmac(char *list)
 #   endif /* ENABLE_CMAC */
 	return list;
 }
-#  endif	/* !BUILD_AS_LIB */
+#  endif	/* OPENSSL */
 # endif		/* HAVE_EVP_MD_DO_ALL_SORTED */
-#endif		/* OPENSSL */
+#endif		/* !BUILD_AS_LIB */
 
 
 #define CTRLC_STACK_MAX 4
