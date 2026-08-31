@@ -457,9 +457,7 @@ free_config_tree(
 	config_tree *ptree
 	)
 {
-#if defined(_MSC_VER) && defined (_DEBUG)
-	_CrtCheckMemory();
-#endif
+	debug_check_heap();
 
 	if (ptree->source.value.s != NULL)
 		free(ptree->source.value.s);
@@ -492,9 +490,7 @@ free_config_tree(
 
 	free(ptree);
 
-#if defined(_MSC_VER) && defined (_DEBUG)
-	_CrtCheckMemory();
-#endif
+	debug_check_heap();
 }
 #endif /* FREE_CFG_T */
 
