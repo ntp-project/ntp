@@ -65,11 +65,12 @@ extern	void	win_time_stepped(void);
 #endif
 
 /* ntp_config.c */
-#define	TAI_1972	10	/* initial TAI offset (s) */
-extern	char	*keysdir;	/* crypto keys and leaptable directory */
+extern	char *	keysdir;	/* crypto keys and leaptable directory */
 extern	char *	saveconfigdir;	/* ntpq saveconfig output directory */
 
 extern	void	getconfig	(int, char **);
+
+/* ntp_control.c */
 extern	void	ctl_clr_stats	(void);
 extern	int	ctlclrtrap	(sockaddr_u *, endpt *, int);
 extern	u_short ctlpeerstatus	(struct peer *);
@@ -81,7 +82,6 @@ extern	void	report_event	(int, struct peer *, const char *);
 extern	int	mprintf_event	(int evcode, struct peer *p,
 				 const char *fmt, ...) NTP_PRINTF(3, 4);
 
-/* ntp_control.c */
 /*
  * Structure for translation tables between internal system
  * variable indices and text format.
@@ -163,6 +163,9 @@ extern const char * localaddrtoa(endpt *);
 extern const char * iflags_str(u_int32 iflags);
 #endif
 
+/* ntp_leapsec.c */
+extern	void	check_leap_expiration(const char *fname, int is_daily_check,
+				      uint32_t ntptime, const time_t *systime);
 
 /* ntp_loopfilter.c */
 extern	void	init_loopfilter(void);
@@ -324,13 +327,20 @@ extern	void	record_raw_stats (sockaddr_u *srcadr, sockaddr_u *dstadr,
 				  int stratum, int ppoll, int precision,
 				  double root_delay, double root_dispersion,
 				  u_int32 refid, int len, u_char *extra);
-extern	void	check_leap_file	(int is_daily_check, u_int32 ntptime, const time_t * systime);
 extern	void	record_crypto_stats (sockaddr_u *, const char *);
 #ifdef DEBUG
 extern	void	record_timing_stats (const char *);
 extern	void	append_flagstr(char *flagstr, size_t sz, const char *text);
 #endif
 extern	char *	fstostr(time_t);	/* NTP timescale seconds */
+extern	void	check_leap_file(int is_daily_check, u_int32 ntptime,
+				const time_t *systime);
+#if defined(_MSC_VER) && defined (_DEBUG)
+# define debug_check_heap()	_CrtCheckMemory()
+#else
+# define debug_check_heap()	do {} while (FALSE)
+#endif
+
 
 /* ntpd.c */
 extern	void	parse_cmdline_opts(int *, char ***);
