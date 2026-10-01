@@ -233,17 +233,18 @@ static	int	assoccmp	(const void *, const void *);
 	void	ntpq_custom_opt_handler(tOptions *, tOptDesc *);
 
 #ifndef BUILD_AS_LIB
+static	void	prepare_help_keytype(struct xcmd *xcp_keytype);
 static	char   *list_digest_names(void);
 static	void	on_ctrlc	(void);
 static	int	my_easprintf	(char**, const char *, ...) NTP_PRINTF(2, 3);
-#ifdef OPENSSL
+# ifdef OPENSSL
 static	char   *insert_cmac	(char *list);
-# ifdef HAVE_EVP_MD_DO_ALL_SORTED
+#  ifdef HAVE_EVP_MD_DO_ALL_SORTED
 static	void	list_md_fn	(const EVP_MD *m, const char *from,
 				 const char *to, void *arg);
 static	bool	digest_alg_works(const EVP_MD *m, const char *name);
-# endif /* HAVE_EVP_MD_DO_ALL_SORTED */
-#endif /* OPENSSL */
+#  endif /* HAVE_EVP_MD_DO_ALL_SORTED */
+# endif /* OPENSSL */
 #endif /* !defined(BUILD_AS_LIB) */
 
 
@@ -317,8 +318,8 @@ struct xcmd builtins[] = {
 	  { "version number", "", "", "" },
 	  "set the NTP version number to use for requests" },
 	{ "keytype",	keytype,	{ OPT|NTP_STR, NO, NO, NO },
-	  { "key type %s", "", "", "" },
-	  NULL },
+	  { "", "", "", "" },
+	  NULL },	/* NULL triggers prepare_help_keytype() */
 	{ 0,		0,		{ NO, NO, NO, NO },
 	  { "", "", "", "" }, "" }
 };
@@ -526,39 +527,6 @@ ntpqmain(
 		ai_fam_default = AF_INET;
 
 	progname = argv[0];
-
-	/* Fixup keytype's help based on available digest names */
-
-	{
-	    char *list;
-	    char *msg;
-
-	    list = list_digest_names();
-
-	    for (icmd = 0; icmd < COUNTOF(builtins); icmd++) {
-		if (strcmp("keytype", builtins[icmd].keyword) == 0) {
-		    break;
-		}
-	    }
-
-	    /* CID: 1295478 */
-	    /* This should only "trip" if "keytype" is removed from builtins */
-	    INSIST(icmd < COUNTOF(builtins));
-
-#ifdef OPENSSL
-	    builtins[icmd].desc[0] = "digest-name";
-	    my_easprintf(&msg,
-			 "set key type to use for authenticated requests, one of:%s",
-			 list);
-#else
-	    builtins[icmd].desc[0] = "md5";
-	    my_easprintf(&msg,
-			 "set key type to use for authenticated requests (%s)",
-			 list);
-#endif
-	    builtins[icmd].comment = msg;
-	    free(list);
-	}
 
 	{
 		int optct = ntpOptionProcess(&ntpqOptions, argc, argv);
@@ -2383,7 +2351,7 @@ help(
 	size_t col, cols;
 	size_t length;
 
-	if (pcmd->nargs == 0) {
+	if (pcmd->nargs == 0) {		/* list commands */
 		words = 0;
 		for (xcp = builtins; xcp->keyword != NULL; xcp++) {
 			if (*(xcp->keyword) != '?' &&
@@ -2412,7 +2380,7 @@ help(
 					(int)col - 1, list[word]);
 			fprintf(fp, "\n");
 		}
-	} else {
+	} else {		/* help for one command */
 		cmd = pcmd->argval[0].string;
 		words = findcmd(cmd, builtins, opcmds, &xcp);
 		if (words == 0) {
@@ -2424,6 +2392,19 @@ help(
 				"Command `%s' is ambiguous\n", cmd);
 			return;
 		}
+#ifndef BUILD_AS_LIB
+		/*
+		 * help text for keytype is determined at runtime by testing
+		 * which digest algorithms actually work with the crypto
+		 * library, needed because a FIPS-hardened OpenSSL might be
+		 * used at runtime with a ntpq binary built with a full-
+		 * fledged OpenSSL, causing some digests to be unavailable.
+		 */
+		if (   0 == strcmp(xcp->keyword, "keytype")
+		    && NULL == xcp->comment) {
+			prepare_help_keytype(xcp);
+		}
+#endif	/* BUILD_AS_LIB */
 		fprintf(fp, "function: %s\n", xcp->comment);
 		printusage(xcp, fp);
 	}
@@ -3919,24 +3900,78 @@ ntpq_custom_opt_handler(
 		break;
 	}
 }
+
+
+#ifndef BUILD_AS_LIB
+/* Fixup keytype's help based on digests that work at runtime */
+static void
+prepare_help_keytype(
+	struct xcmd *	xcp_keytype
+)
+{
+# ifdef OPENSSL
+	char *	list;
+	char *	msg;
+
+	list = list_digest_names();
+
+	xcp_keytype->desc[0] = "digest-name";
+	my_easprintf(&msg,
+		"set key type to use for authenticated requests, one of:%s",
+		list);
+	free(list);
+	xcp_keytype->comment = msg;
+# else
+	xcp_keytype->desc[0] = "md5";
+	xcp_keytype->comment =
+		"set key type to use for authenticated requests (only md5 without OpenSSL)";
+# endif
+}
+
+
 /*
  * Obtain list of digest names
  */
-
-#ifdef OPENSSL
-# ifdef HAVE_EVP_MD_DO_ALL_SORTED
-#  define K_PER_LINE	8
-#  define K_NL_PFX_STR	"\n    "
-#  define K_DELIM_STR	", "
+# ifdef OPENSSL
+#  ifdef HAVE_EVP_MD_DO_ALL_SORTED
+#   define	K_PER_LINE	8
+#   define	K_NL_PFX_STR	"\n    "
+#   define	K_DELIM_STR	", "
 
 struct hstate {
-	char *list;
-	char const **seen;
-	int idx;
+	char *		list;
+	char const **	seen;
+	int		idx;
 };
 
 
-#  ifndef BUILD_AS_LIB
+static char *
+list_digest_names(void)
+{
+	char* list = NULL;
+
+#ifdef OPENSSL
+# ifdef HAVE_EVP_MD_DO_ALL_SORTED
+	struct hstate hstate = { NULL, NULL, K_PER_LINE + 1 };
+
+	hstate.seen = emalloc_zero(sizeof(*hstate.seen));
+
+	INIT_SSL();
+	EVP_MD_do_all_sorted(&list_md_fn, &hstate);
+	list = hstate.list;
+	free((void*)hstate.seen);
+
+	list = insert_cmac(list);	/* Insert CMAC into SSL digests list */
+# else
+	my_easprintf(&list, "md5, others (upgrade to OpenSSL-1.0 for full list)");
+# endif
+#else
+	my_easprintf(&list, "md5");
+#endif
+	return list;
+}
+
+
 static void
 list_md_fn(const EVP_MD *m, const char *from, const char *to, void *arg)
 {
@@ -4148,40 +4183,10 @@ insert_cmac(char *list)
 #   endif /* ENABLE_CMAC */
 	return list;
 }
-#  endif	/* !BUILD_AS_LIB */
+#  endif	/* OPENSSL */
 # endif		/* HAVE_EVP_MD_DO_ALL_SORTED */
-#endif		/* OPENSSL */
+#endif		/* !BUILD_AS_LIB */
 
-
-#ifndef BUILD_AS_LIB
-static char *
-list_digest_names(void)
-{
-	char *list = NULL;
-
-#ifdef OPENSSL
-# ifdef HAVE_EVP_MD_DO_ALL_SORTED
-	struct hstate hstate = { NULL, NULL, K_PER_LINE+1 };
-
-	hstate.seen = emalloc_zero(sizeof(*hstate.seen));
-
-	INIT_SSL();
-	EVP_MD_do_all_sorted(&list_md_fn, &hstate);
-	list = hstate.list;
-	free((void *)hstate.seen);
-
-	list = insert_cmac(list);	/* Insert CMAC into SSL digests list */
-# else
-	list = NULL;
-	my_easprintf(&list, "md5, others (upgrade to OpenSSL-1.0 for full list)");
-# endif
-#else
-	list = NULL;
-	my_easprintf(&list, "md5");
-#endif
-	return list;
-}
-#endif /* !defined(BUILD_AS_LIB) */
 
 #define CTRLC_STACK_MAX 4
 static volatile size_t		ctrlc_stack_len = 0;
