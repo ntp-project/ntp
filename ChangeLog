@@ -1,3 +1,4 @@
+(4.3.110) 2026/11/25 Released by Harlan Stenn <stenn@ntp.org>
 * [Bug 3973] ntpq FIPS "help keytype" changes slow startup. <hart@ntp.org>
 * [Bug 3972] ntpq -c ifstats "Warning: incomplete row with 0 (of 12) fields"
              reported spuriously if interface 0 is gone. <hart@ntp.org>

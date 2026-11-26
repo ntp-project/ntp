@@ -6,7 +6,7 @@
 #
 # EDIT THIS FILE WITH CAUTION  (invoke-update-leap.texi)
 #
-# It has been AutoGen-ed  August 26, 2026 at 02:39:50 AM by AutoGen 5.18.16
+# It has been AutoGen-ed  November 25, 2026 at 11:47:23 PM by AutoGen 5.18.16
 # From the definitions    update-leap-opts.def
 # and the template file   agtexi-cmd.tpl
 @end ignore
@@ -97,7 +97,7 @@ All arguments are optional:  Default (or current value) shown:
     -s    Send output to syslog(3) - implied if STDOUT has no tty or redirected
     -t    Send output to terminal - implied if STDOUT attached to terminal
     -u    Specify the URL of the master copy to download
-          https://www.ietf.org/timezones/data/leap-seconds.list
+          https://data.iana.org/time-zones/tzdb/leap-seconds.list
     -v    Verbose - show debug messages (cannot be used with -q)
 
 The following options are not (yet) implemented in the perl version:

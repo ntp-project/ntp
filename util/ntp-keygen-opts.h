@@ -1,7 +1,7 @@
 /*
  *  EDIT THIS FILE WITH CAUTION  (ntp-keygen-opts.h)
  *
- *  It has been AutoGen-ed  August 26, 2026 at 02:38:43 AM by AutoGen 5.18.16
+ *  It has been AutoGen-ed  November 25, 2026 at 11:46:13 PM by AutoGen 5.18.16
  *  From the definitions    ntp-keygen-opts.def
  *  and the template file   options
  *
@@ -102,9 +102,9 @@ typedef enum {
 /** count of all options for ntp-keygen */
 #define OPTION_CT    26
 /** ntp-keygen version */
-#define NTP_KEYGEN_VERSION       "4.3.109"
+#define NTP_KEYGEN_VERSION       "4.3.110"
 /** Full ntp-keygen version text */
-#define NTP_KEYGEN_FULL_VERSION  "ntp-keygen (ntp) 4.3.109"
+#define NTP_KEYGEN_FULL_VERSION  "ntp-keygen (ntp) 4.3.110"
 
 /**
  *  Interface defines for all options.  Replace "n" with the UPPER_CASED
