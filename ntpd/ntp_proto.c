@@ -896,6 +896,7 @@ receive(
 				ep = (struct exten *)&((u_int32 *)pkt)[authlen / 4];
 				hostlen = ntohl(ep->vallen);
 				if (   hostlen >= sizeof(hostname)
+				    || len < offsetof(struct exten, pkt)
 				    || hostlen > len -
 						offsetof(struct exten, pkt)) {
 					DPRINTF(2, ("receive: drop: bad autokey hostname length\n"));
