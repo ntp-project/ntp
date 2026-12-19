@@ -777,6 +777,11 @@ getresponse(
 	 */
 	items = INFO_NITEMS(rpkt.err_nitems);
 	size = INFO_ITEMSIZE(rpkt.mbz_itemsize);
+	if (size == 0 && items != 0) {
+		if (debug)
+			printf("Received %zu items of size 0\n", items);
+		goto again;
+	}
 	if (esize > size)
 		pad = esize - size;
 	else 
@@ -827,7 +832,8 @@ getresponse(
 	 * the timeout base, in case we expect more data.
 	 */
 	tobase = (uint32_t)time(NULL);
-	if ((datap + datasize + (pad * items)) > (pktdata + pktdatasize)) {
+	while ((datap + datasize + (pad * items)) >
+	       (pktdata + pktdatasize)) {
 		size_t offset = datap - pktdata;
 		growpktdata();
 		*rdata = pktdata; /* might have been realloced ! */
