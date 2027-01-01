@@ -62,10 +62,11 @@ void
 AddTrustedKey(keyid_t keyno)
 {
 	/*
-	 * We need to add a MD5-key in addition to setting the
-	 * trust, because authhavekey() requires type != 0.
+	 * We need to add a MD5-key with a real secret in addition to
+	 * setting the trust, because authhavekey() requires a key
+	 * type and a non-empty secret.
 	 */
-	MD5auth_setkey(keyno, KEYTYPE, NULL, 0, NULL);
+	MD5auth_setkey(keyno, KEYTYPE, (const u_char *)"secret", 6, NULL);
 
 	authtrust(keyno, TRUE);
 }
@@ -116,6 +117,25 @@ void test_HaveKeyIncorrect(void)
 	const keyid_t KEYNO = 2;
 
 	TEST_ASSERT_FALSE(auth_havekey(KEYNO));
+	TEST_ASSERT_FALSE(authhavekey(KEYNO));
+}
+
+void test_DeletedTrustedKey(void);
+void test_DeletedTrustedKey(void)
+{
+	const keyid_t KEYNO = 42;
+
+	AddTrustedKey(KEYNO);
+	TEST_ASSERT_TRUE(authhavekey(KEYNO));
+
+	/*
+	 * Simulate a key file reread that no longer contains the
+	 * key. auth_delkeys() keeps the trusted flag, but the key
+	 * must not authenticate any more, neither from the cache
+	 * nor after another key has taken the cache slot.
+	 */
+	auth_delkeys();
+	TEST_ASSERT_FALSE(authhavekey(KEYNO));
 	TEST_ASSERT_FALSE(authhavekey(KEYNO));
 }
 
