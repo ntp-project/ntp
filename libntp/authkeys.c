@@ -587,7 +587,9 @@ authhavekey(
 	symkey *	sk;
 
 	authkeylookups++;
-	if (0 == id || cache_keyid == id)
+	if (0 == id)
+		return !!(KEY_TRUSTED & cache_flags);
+	if (cache_keyid == id && cache_secretsize > 0)
 		return !!(KEY_TRUSTED & cache_flags);
 
 	/*
@@ -597,7 +599,7 @@ authhavekey(
 	 */
 	authkeyuncached++;
 	sk = auth_findkey(id);
-	if ((sk == NULL) || (sk->type == 0)) {
+	if ((sk == NULL) || (sk->type == 0) || (sk->secretsize == 0)) {
 		authkeynotfound++;
 		return FALSE;
 	}
@@ -723,12 +725,14 @@ authistrusted(
 
 	if (keyno == cache_keyid) {
 		return (KEY_TRUSTED & cache_flags) &&
+			cache_secretsize > 0 &&
 			keyacc_contains(cache_keyacclist, sau, TRUE);
 	}
 
 	if (NULL != (sk = auth_findkey(keyno))) {
 		authkeyuncached++;
 		return (KEY_TRUSTED & sk->flags) &&
+			sk->secretsize > 0 &&
 			keyacc_contains(sk->keyacclist, sau, TRUE);
 	}
 
@@ -846,6 +850,18 @@ auth_delkeys(void)
 			sk->keyacclist = keyacc_all_free(sk->keyacclist);
 			sk->secretsize = 0;
 			sk->lifetime = 0;
+			/*
+			 * The key is now a trusted placeholder with
+			 * no secret, same as one created by
+			 * authtrust() before the key file is read.
+			 * Clear the type so authhavekey() treats it
+			 * as missing, and drop it from the cache so
+			 * the freed secret and access list are not
+			 * used through cache_secret and
+			 * cache_keyacclist.
+			 */
+			sk->type = 0;
+			authcache_flush_id(sk->keyid);
 		} else {
 			freesymkey(sk);
 		}
