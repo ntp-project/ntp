@@ -44,6 +44,7 @@
 #include "ieee754io.h"
 
 static unsigned char get_byte (unsigned char *, offsets_t, int *);
+static void shift_fp64 (u_int32 *, u_int32 *, int);
 #ifdef __not_yet__
 static void put_byte (unsigned char *, offsets_t, int *, unsigned char);
 #endif
@@ -136,6 +137,52 @@ get_byte(
 #endif
   (*fieldindex)++;
   return val;
+}
+
+/*
+ * Shift the 64bit quantity held in the two 32bit halves '*hip' (high)
+ * and '*lop' (low) by 'bits' positions: to the left for a positive
+ * count, to the right for a negative one. Every shift executed below
+ * keeps its count inside [0,31], so no shift count can run out of range
+ * for a 32bit word, whatever characteristic the input carries.
+ */
+static void
+shift_fp64(
+	   u_int32 *hip,
+	   u_int32 *lop,
+	   int      bits
+	   )
+{
+  u_int32 hi = *hip;
+  u_int32 lo = *lop;
+
+  if (bits >= 64 || bits <= -64)
+    {
+      hi = 0;
+      lo = 0;
+    }
+  else if (bits >= 32)
+    {
+      hi = lo << (bits - 32);
+      lo = 0;
+    }
+  else if (bits > 0)
+    {
+      hi = (hi << bits) | (lo >> (32 - bits));
+      lo = lo << bits;
+    }
+  else if (bits <= -32)
+    {
+      lo = hi >> (-bits - 32);
+      hi = 0;
+    }
+  else if (bits < 0)
+    {
+      lo = (lo >> -bits) | (hi << (32 + bits));
+      hi = hi >> -bits;
+    }
+  *hip = hi;
+  *lop = lo;
 }
 
 #ifdef __not_yet__
@@ -319,10 +366,6 @@ fetch_ieee754(
 	}
       else
 	{
-	  int frac_offset;	/* where the fraction starts */
-	  
-	  frac_offset = mbits - exponent;
-
 	  if (characteristic == 0) 
 	    {
 	      /*
@@ -341,46 +384,17 @@ fetch_ieee754(
 		mantissa_low  |= 1 << mbits;
 
 	      /*
-	       * take mantissa apart - if only all machine would support
-	       * 64 bit operations 8-(
+	       * The value is the mantissa scaled by
+	       * 2^(exponent - mbits), and the l_fp carries 32 fraction
+	       * bits, so the mantissa has to end up shifted by
+	       * 'exponent - mbits + 32' positions inside the 64bit
+	       * quantity made of the integral and the fractional part.
 	       */
-	      if (frac_offset > mbits)
-		{
-		  lfpp->l_ui = 0; /* only fractional number */
-		  frac_offset -= mbits + 1; /* will now contain right shift count - 1*/
-		  if (mbits > 31)
-		    {
-		      lfpp->l_uf   = mantissa_high << (63 - mbits);
-		      lfpp->l_uf  |= mantissa_low  >> (mbits - 33);
-		      lfpp->l_uf >>= frac_offset;
-		    }
-		  else
-		    {
-		      lfpp->l_uf = mantissa_low >> frac_offset;
-		    }
-		}
-	      else
-		{
-		  if (frac_offset > 32)
-		    {
-		      /*
-		       * must split in high word
-		       */
-		      lfpp->l_ui  =  mantissa_high >> (frac_offset - 32);
-		      lfpp->l_uf  = (mantissa_high & ((1 << (frac_offset - 32)) - 1)) << (64 - frac_offset);
-		      lfpp->l_uf |=  mantissa_low  >> (frac_offset - 32);
-		    }
-		  else
-		    {
-		      /*
-		       * must split in low word
-		       */
-		      lfpp->l_ui  =  mantissa_high << (32 - frac_offset);
-		      lfpp->l_ui |= (mantissa_low >> frac_offset) & ((1 << (32 - frac_offset)) - 1);
-		      lfpp->l_uf  = (mantissa_low & ((1 << frac_offset) - 1)) << (32 - frac_offset);
-		    }
-		}
-	      
+	      lfpp->l_ui = (u_int32)mantissa_high;
+	      lfpp->l_uf = (u_int32)mantissa_low;
+	      shift_fp64(&lfpp->l_ui, &lfpp->l_uf,
+			 (int)(exponent - mbits + 32));
+
 	      /*
 	       * adjust for sign
 	       */
